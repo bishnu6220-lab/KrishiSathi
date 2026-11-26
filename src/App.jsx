@@ -1,3 +1,4 @@
+import { api } from './services/api';
 import React, { useState } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -94,29 +95,22 @@ export default function App() {
     }));
   };
 
-  const handleAskAiAssistant = async () => {
-    if (!aiPrompt.trim()) return;
-    setIsAiLoading(true);
-    setAiResponse('');
+const handleAskAiAssistant = async () => {
+  if (!aiPrompt.trim()) return;
+  setIsAiLoading(true);
+  setAiResponse('');
+  try {
+    setAiResponse(await api.askAi(aiPrompt));
+  } catch (err) {
+    setAiResponse(
+      err.status === 401
+        ? 'Please log in to use the AI assistant. / AI प्रयोग गर्न कृपया लगइन गर्नुहोस्।'
+        : err.message || 'माफ गर्नुहोला! अहिले नतिजा उपलब्ध भएन।'
+    );
+  } finally {
+    setIsAiLoading(false);
+  }
 
-    const systemInstruction =
-      "You are 'KrishiSathi AI', an expert agricultural consultant specializing in Nepali farming practices, soil conditions, pest control, crop selection, and seasonal climate in Nepal. Provide concise, friendly, and practical agricultural advice in both Nepali and simple English.";
-
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
-
-    // Graceful fallback when no key is configured (demo mode)
-    if (!apiKey) {
-      setTimeout(() => {
-        setAiResponse(
-          "🔧 Demo Mode: Gemini API key is not configured.\n\n" +
-          "To enable real AI answers, create a `.env` file in the project root and add:\n" +
-          "VITE_GEMINI_API_KEY=your_key_from_aistudio.google.com\n\n" +
-          "Meanwhile, a typical organic remedy for early blight on tomato: spray Mancozeb 75% WP @ 2g/L, remove infected leaves, improve air circulation."
-        );
-        setIsAiLoading(false);
-      }, 900);
-      return;
-    }
 
     try {
       const response = await fetch(
